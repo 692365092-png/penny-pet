@@ -243,8 +243,8 @@ namespace PennyPet
                     var deniedSession = DockSession(scene, 0);
                     var deniedWindow = (StickyNoteWindow)Pc2Get(deniedSession, "_window");
                     Pc2Call(deniedSession, "HeaderDragStarted", deniedWindow, EventArgs.Empty);
-                    Pc2Assert((bool)Pc2Get(deniedWindow, "_dockGestureRejected") && !runtime.IsActive,
-                        "queue refusal synchronously denies the native header drag");
+                    Pc2Assert(!runtime.IsActive,
+                        "queue pressure leaves the native header drag available");
                     Pc2Call(deniedSession, "HeaderDragCompleted", deniedWindow, EventArgs.Empty);
                     full.Clear();
                     return StickyUiCommandResult.Handled();

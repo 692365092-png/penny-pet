@@ -341,6 +341,10 @@ namespace PennyPet
                 previous.GestureId, previous.Kind,
                 sourceIndex, facts.ToArray(),
                 _scene.Revision, topology.Generation);
+            _active.SetSnapCandidates(previous.Kind ==
+                StickyDockLocalGestureKind.HeaderDrag
+                ? CaptureSnapCandidates(_active.ActiveMemberIds)
+                : null);
             LastSnapTargetNoteId = String.Empty;
             return true;
         }
@@ -382,8 +386,40 @@ namespace PennyPet
             _active = new LocalGesture(gestureId, kind,
                 sourceIndex, facts.ToArray(), _scene.Revision,
                 _topology.Generation);
+            _active.SetSnapCandidates(kind ==
+                StickyDockLocalGestureKind.HeaderDrag
+                ? CaptureSnapCandidates(_active.ActiveMemberIds)
+                : null);
             LastSnapTargetNoteId = String.Empty;
             return gestureId;
+        }
+
+        // Only the active gesture members move while the pointer is down.
+        // Snapshot the other visible windows once so every mouse move stays
+        // inside the geometry layer instead of querying every HWND again.
+        private IReadOnlyList<DockWindowTarget> CaptureSnapCandidates(
+            IReadOnlyList<string> activeMemberIds)
+        {
+            if (_scene == null || _topology == null)
+                return Array.AsReadOnly(new DockWindowTarget[0]);
+
+            HashSet<string> active = new HashSet<string>(
+                activeMemberIds ?? new string[0],
+                StringComparer.OrdinalIgnoreCase);
+            List<DockWindowTarget> candidates =
+                new List<DockWindowTarget>();
+            foreach (string noteId in _scene.VisibleNoteIds())
+            {
+                if (active.Contains(noteId)) continue;
+                WindowFacts facts = _captureFacts(noteId);
+                if (facts == null ||
+                    facts.TopologyGeneration != _topology.Generation ||
+                    !facts.PhysicalBounds.IsValid)
+                    continue;
+                candidates.Add(new DockWindowTarget(
+                    noteId, facts.PhysicalBounds));
+            }
+            return candidates.AsReadOnly();
         }
 
         internal bool MoveHeader(WindowFacts sourceFacts)
@@ -445,27 +481,11 @@ namespace PennyPet
             // edge is the only reliable release coordinate: a child can be
             // dragged onto a target while the group's root remains hundreds
             // of pixels away until the final reflow.
-            HashSet<string> active = new HashSet<string>(
-                gesture.ActiveMemberIds,
-                StringComparer.OrdinalIgnoreCase);
-            List<DockWindowTarget> candidates =
-                new List<DockWindowTarget>();
-            foreach (string noteId in _scene.VisibleNoteIds())
-            {
-                if (active.Contains(noteId)) continue;
-                WindowFacts facts = _captureFacts(noteId);
-                if (facts == null ||
-                    facts.TopologyGeneration !=
-                        sourceFacts.TopologyGeneration ||
-                    !facts.PhysicalBounds.IsValid)
-                    continue;
-                candidates.Add(new DockWindowTarget(
-                    noteId, facts.PhysicalBounds));
-            }
             return StickyDockOperations.FindSnapTarget(
                 new DockWindowTarget(sourceFacts.WindowId,
                     sourceFacts.PhysicalBounds),
-                candidates, HeaderSnapThresholdPhysicalPixels) ?? String.Empty;
+                gesture.SnapCandidates,
+                HeaderSnapThresholdPhysicalPixels) ?? String.Empty;
         }
 
         internal IReadOnlyList<DockWindowTarget>
@@ -676,6 +696,8 @@ namespace PennyPet
             internal DateTime StartedUtc { get; private set; }
             internal bool SplitEligible { get; private set; }
             internal bool Detached { get; private set; }
+            internal IReadOnlyList<DockWindowTarget> SnapCandidates
+                { get; private set; }
             internal IReadOnlyList<string> ActiveMemberIds
             {
                 get
@@ -684,6 +706,13 @@ namespace PennyPet
                         ? Array.AsReadOnly(new[] { SourceNoteId })
                         : MemberIds;
                 }
+            }
+
+            internal void SetSnapCandidates(
+                IReadOnlyList<DockWindowTarget> candidates)
+            {
+                SnapCandidates = candidates ??
+                    Array.AsReadOnly(new DockWindowTarget[0]);
             }
 
             internal void EvaluateSplit(WindowFacts facts,

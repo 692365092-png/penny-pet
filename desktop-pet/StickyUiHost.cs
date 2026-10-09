@@ -1174,10 +1174,16 @@ namespace PennyPet
 
             if (start)
             {
-                // Fail closed: never fall back to the old per-frame Pet path.
-                if (!TryResolveLocalDockRollback() || !_dockCommitQueue.CanBeginGesture)
+                // Header movement is a native window primitive. Dock state may
+                // enrich it with follower motion and a later merge, but it is
+                // never allowed to disable the user's basic drag operation.
+                // Resizes still require the local Dock plan because WPF's
+                // native resize loop otherwise changes only one member.
+                if (!TryResolveLocalDockRollback() ||
+                    !_dockCommitQueue.CanBeginGesture)
                 {
-                    session?.RejectDockGesture();
+                    if (kind != StickyDockLocalGestureKind.HeaderDrag)
+                        session?.RejectDockGesture();
                     return true;
                 }
                 PumpLocalDockCommits();
@@ -1188,7 +1194,8 @@ namespace PennyPet
                     kind, value.NoteId) == 0)
                 {
                     _activeLocalDockDependency = 0;
-                    session?.RejectDockGesture();
+                    if (kind != StickyDockLocalGestureKind.HeaderDrag)
+                        session?.RejectDockGesture();
                 }
                 return true;
             }
