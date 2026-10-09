@@ -113,16 +113,15 @@ namespace PennyPet
     // Sticky-side handoff state. Active native gestures live elsewhere; this
     // object owns only completed results awaiting Pet acknowledgement.
     // Therefore ACK(A) can never overwrite the live geometry of B.
+    // The single-threaded producer only chains from the latest ACK, so one
+    // accepted scene is enough to rebase the next result.
     internal sealed class StickyDockCommitQueue
     {
         private const int MaxPending = 8;
         private readonly List<Pending> _pending =
             new List<Pending>();
-        private readonly Dictionary<long, StickyDockSceneProjection>
-            _acceptedScenes =
-                new Dictionary<long, StickyDockSceneProjection>();
-        private readonly Queue<long> _acceptedOrder =
-            new Queue<long>();
+        private long _lastAcceptedGestureId;
+        private StickyDockSceneProjection _lastAcceptedScene;
 
         internal int PendingCount { get { return _pending.Count; } }
         internal bool CanBeginGesture
@@ -156,13 +155,11 @@ namespace PennyPet
             if (commit.DependsOnGestureId != 0 &&
                 !Contains(commit.DependsOnGestureId))
             {
-                StickyDockSceneProjection acceptedScene;
-                if (!_acceptedScenes.TryGetValue(
-                    commit.DependsOnGestureId,
-                    out acceptedScene))
+                if (commit.DependsOnGestureId !=
+                    _lastAcceptedGestureId)
                     return false;
                 commit = commit.RebaseBaselineVersions(
-                    acceptedScene);
+                    _lastAcceptedScene);
             }
             _pending.Add(new Pending(commit));
             return true;
@@ -195,7 +192,10 @@ namespace PennyPet
             List<long> cancelled = new List<long>();
             _pending.RemoveAt(index);
             if (ack.Accepted)
-                RememberAccepted(ack.GestureId, ack.Scene);
+            {
+                _lastAcceptedGestureId = ack.GestureId;
+                _lastAcceptedScene = ack.Scene;
+            }
             if (ack.Accepted && ack.Scene != null)
             {
                 foreach (Pending pending in _pending)
@@ -237,21 +237,8 @@ namespace PennyPet
         internal void Clear()
         {
             _pending.Clear();
-            _acceptedScenes.Clear();
-            _acceptedOrder.Clear();
-        }
-
-        private void RememberAccepted(long gestureId,
-            StickyDockSceneProjection scene)
-        {
-            if (!_acceptedScenes.ContainsKey(gestureId))
-                _acceptedOrder.Enqueue(gestureId);
-            _acceptedScenes[gestureId] = scene;
-            while (_acceptedOrder.Count > 16)
-            {
-                long expired = _acceptedOrder.Dequeue();
-                _acceptedScenes.Remove(expired);
-            }
+            _lastAcceptedGestureId = 0;
+            _lastAcceptedScene = null;
         }
 
         private bool Contains(long gestureId)
