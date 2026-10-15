@@ -17,6 +17,7 @@ namespace PennyPet
         private Action<KeyboardInputEventArgs> _publish;
         private Thread _thread;
         private KeyboardInputEventArgs _pending, _ready;
+        private KeyboardFocusSnapshot _target;
         private long _generation, _readyGeneration;
         private bool _enabled, _disposed, _deliveryQueued;
 
@@ -55,15 +56,26 @@ namespace PennyPet
         {
             _generation++;
             _pending = _ready = null;
+            _target = null;
         }
         internal void Offer(KeyboardInputEventArgs input)
         {
             lock (_gate)
             {
-                InvalidateLocked();
-                if (!_enabled || _disposed || input == null || input.FocusSnapshot == null ||
-                    !input.FocusSnapshot.HasNativeInputIdentity || String.IsNullOrEmpty(input.DisplayText) ||
-                    !Fresh(input)) return;
+                if (!_enabled || _disposed) return;
+                if (input == null || input.FocusSnapshot == null || !input.FocusSnapshot.CanInspectInput)
+                {
+                    InvalidateLocked();
+                    return;
+                }
+                if (!KeyboardFocusSnapshot.IsSameInputTarget(_target, input.FocusSnapshot))
+                {
+                    InvalidateLocked();
+                    _target = input.FocusSnapshot;
+                }
+                // A new key in the same input must not cancel an inspection or
+                // erase checked output. Otherwise continuous typing starves delivery.
+                if (String.IsNullOrEmpty(input.DisplayText) || !Fresh(input)) return;
                 _pending = input;
                 Monitor.Pulse(_gate);
             }

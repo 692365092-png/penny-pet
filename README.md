@@ -5,13 +5,13 @@ Penny pet 是一款 Windows 桌面宠物，包含透明角色动画、普通便�
 
 ## 下载 Penny pet
 
-### [点击直接下载 Windows 版 1.1.0](https://github.com/692365092-png/penny-pet/releases/download/v1.1.0/Penny-pet-Windows.exe)
+### [点击直接下载 Windows 版 1.1.0 · 按键修复版](https://github.com/692365092-png/penny-pet/releases/download/release-1.1.0-20261015/Penny-pet-Windows.exe)
 
 适用于 Windows 10 和 Windows 11。下载完成后双击运行即可，无需安装。
 
 请只从本仓库的 Release 页面下载，以免拿到被他人修改的版本。
 
-本次版本说明与校验文件见 [1.1.0 发布页面](https://github.com/692365092-png/penny-pet/releases/tag/v1.1.0)；历史版本见 [Releases](https://github.com/692365092-png/penny-pet/releases)。
+本次版本说明与校验文件见 [1.1.0 按键修复版发布页面](https://github.com/692365092-png/penny-pet/releases/tag/release-1.1.0-20261015)；历史版本见 [Releases](https://github.com/692365092-png/penny-pet/releases)。
 
 ### 如果 Windows 阻止运行
 
@@ -26,7 +26,7 @@ Release 页面同时提供 `SHA256SUMS.txt` 校验文件，供需要核对文件
 
 ## 使用说明
 
-> 按键显示功能默认关闭。开启后只在本机显示按键名称，不保存或上传键盘内容；程序会尽力识别并隐藏密码框和敏感输入，但无法保证识别所有第三方或自绘输入框，处理高敏感信息时建议关闭此功能。
+> 按键显示功能默认关闭。开启后只在本机显示按键名称，不保存或上传键盘内容；普通窗口、画布和快捷键均可显示。程序会尽力隐藏已识别的密码框和敏感输入，但软件未提供识别信息或检查超时时，按键仍会显示。处理密码、验证码或其他高敏感信息时，请先关闭此功能。
 
 普通便利贴会把 `http://`、`https://`、`www.` 开头的网址，以及 Windows 本地文件/文件夹绝对路径显示为蓝色下划线；鼠标移上去会变成小手，单击即可用系统默认程序打开。待办清单和日程不会启用此识别。
 

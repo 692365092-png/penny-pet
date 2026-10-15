@@ -16,6 +16,7 @@
     <Compile Include="Features\KeyboardOverlay\KeyboardFocusSnapshot.cs" />
     <Compile Include="Features\KeyboardOverlay\KeyboardFocusMonitor.cs" />
     <Compile Include="Features\KeyboardOverlay\KeyboardPrivacyWorker.cs" />
+    <Compile Include="Features\KeyboardOverlay\KeyboardAutomationProbe.cs" />
     <Compile Include="Features\Display\PetDisplayRuntime.cs" />
     <Compile Include="Features\Display\IPetDisplayWindow.cs" />
     <Compile Include="Features\StickyNotes\DockPlacementPlanner.cs" />

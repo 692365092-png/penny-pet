@@ -50,7 +50,7 @@ namespace PennyPet
                 _keyOverlay.HideImmediately();
                 return;
             }
-            if (keyboardEvent.FocusSnapshot == null || !keyboardEvent.FocusSnapshot.HasNativeInputIdentity)
+            if (keyboardEvent.FocusSnapshot == null || !keyboardEvent.FocusSnapshot.CanInspectInput)
                 _keyOverlay.HideImmediately();
             TriggerTypingAnimation();
         }

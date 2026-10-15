@@ -4,49 +4,56 @@ using System.Windows.Automation;
 
 namespace PennyPet
 {
-    // Called only by the single no-window MTA worker. Unknown evidence denies display.
     internal static class SensitiveInputDetector
     {
+        private static readonly KeyboardAutomationProbe Automation =
+            new KeyboardAutomationProbe(InspectAutomationSensitivity);
+
+        // Called by the MTA worker. Native password flags were already rejected
+        // at capture; standard native edits need no remote accessibility calls.
         internal static bool IsSensitiveFocus(KeyboardFocusSnapshot snapshot)
         {
-            if (snapshot == null || !snapshot.HasNativeInputIdentity || !snapshot.StillMatchesCurrentTarget())
+            if (snapshot == null || !snapshot.CanInspectInput || !snapshot.StillMatchesCurrentTarget())
                 return true;
             try
             {
-                AutomationElement focused = AutomationElement.FocusedElement;
-                if (focused == null) return true;
-                int[] runtimeId = focused.GetRuntimeId();
-                if (runtimeId == null || runtimeId.Length == 0) return true;
-                object password = focused.GetCurrentPropertyValue(AutomationElement.IsPasswordProperty, true);
-                bool matches = focused.Current.NativeWindowHandle == snapshot.FocusedWindow.ToInt64() &&
-                    focused.Current.ProcessId == snapshot.ProcessId && focused.Current.HasKeyboardFocus &&
-                    focused.Current.ControlType == ControlType.Edit;
-                bool credential;
                 using (Process process = Process.GetProcessById((int)snapshot.ProcessId))
                 {
-                    string name = process.ProcessName;
-                    credential = name.Equals("CredentialUIBroker", StringComparison.OrdinalIgnoreCase) ||
-                        name.Equals("LogonUI", StringComparison.OrdinalIgnoreCase) ||
-                        name.Equals("consent", StringComparison.OrdinalIgnoreCase);
+                    if (PetKeyboardPrivacyPolicy.IsCredentialProcess(process.ProcessName)) return true;
                 }
-                string label = focused.Current.Name ?? String.Empty;
-                credential |= ContainsSensitiveWord(label);
-                AutomationElement after = AutomationElement.FocusedElement;
-                bool sameElement = after != null && KeyboardFocusSnapshot.SameRuntimeId(runtimeId, after.GetRuntimeId());
-                return !PetKeyboardPrivacyPolicy.CanPublishNativeInput(snapshot.HasNativeInputIdentity,
-                    snapshot.StillMatchesCurrentTarget(), password as bool?, matches && sameElement, credential);
             }
-            catch
-            {
-                // Provider errors, missing properties, exited processes and access failures are unknown.
-                return true;
-            }
+            catch { return true; } // The foreground process exited or cannot be identified.
+
+            bool? sensitive = snapshot.HasNativeInputIdentity ? false : Automation.Inspect(snapshot);
+            return !PetKeyboardPrivacyPolicy.CanDisplayInput(snapshot.CanInspectInput,
+                snapshot.StillMatchesCurrentTarget(), sensitive, false);
         }
-        private static bool ContainsSensitiveWord(string value)
+
+        private static bool? InspectAutomationSensitivity(KeyboardFocusSnapshot snapshot)
         {
-            string text = (value ?? String.Empty).ToLowerInvariant();
-            return text.Contains("password") || text.Contains("passwd") || text.Contains("credential") ||
-                text.Contains("passcode") || text.Contains("密码") || text.Contains("口令");
+            if (!snapshot.StillMatchesCurrentTarget()) return null;
+            AutomationElement focused = AutomationElement.FocusedElement;
+            if (focused == null || !BelongsToHost(focused, snapshot)) return null;
+
+            // Do not require HasKeyboardFocus, runtime IDs or a ControlType.Edit:
+            // custom canvases and shortcut targets need not implement those properties.
+            // A document title or accessible label containing "password" is
+            // not evidence that the user's current keys are password input.
+            return focused.GetCurrentPropertyValue(AutomationElement.IsPasswordProperty, true) as bool?;
+        }
+        private static bool BelongsToHost(AutomationElement element, KeyboardFocusSnapshot snapshot)
+        {
+            if (element.Current.ProcessId == snapshot.ProcessId) return true;
+            // Chromium may expose a renderer process through an ancestor hosted
+            // by the foreground browser window. Bind it to that window explicitly.
+            for (int depth = 0; element != null && depth < 16; depth++)
+            {
+                long handle = element.Current.NativeWindowHandle;
+                if (handle != 0 && (handle == snapshot.ForegroundWindow.ToInt64() ||
+                    handle == snapshot.FocusedWindow.ToInt64())) return true;
+                element = TreeWalker.ControlViewWalker.GetParent(element);
+            }
+            return false;
         }
     }
 }

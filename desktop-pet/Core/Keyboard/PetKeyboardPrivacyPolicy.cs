@@ -24,18 +24,17 @@ namespace PennyPet
             return storedEnabled && !noticeAccepted;
         }
 
-        internal static bool CanPublishNativeInput(bool eventTargetKnown,
-            bool currentTargetMatches, bool? automationPassword,
-            bool automationIdentityMatches, bool credentialTarget)
+        internal static bool CanDisplayInput(bool eventTargetKnown,
+            bool currentTargetMatches, bool? sensitiveTarget, bool credentialTarget)
         {
-            return eventTargetKnown && currentTargetMatches && automationPassword == false &&
-                automationIdentityMatches && !credentialTarget;
+            return eventTargetKnown && currentTargetMatches && sensitiveTarget != true && !credentialTarget;
         }
 
-        internal static bool ShouldSuppressCapturedInput(
-            bool sensitiveTargetDetected, bool inspectionAvailable)
+        internal static bool IsCredentialProcess(string name)
         {
-            return !inspectionAvailable || sensitiveTargetDetected;
+            return String.Equals(name, "CredentialUIBroker", StringComparison.OrdinalIgnoreCase) ||
+                String.Equals(name, "LogonUI", StringComparison.OrdinalIgnoreCase) ||
+                String.Equals(name, "consent", StringComparison.OrdinalIgnoreCase);
         }
 
         internal static bool ShouldSuppressOwnApplicationInput(

@@ -95,17 +95,16 @@ namespace PennyPet
                             bool alreadyPressed = !_pressedKeys.Add(
                                 data.VirtualKeyCode);
                             // Keep the hook cheap. UI Automation inspection
-                            // runs only in the privacy worker. Shared HWND
-                            // hosts deliberately carry no input-control proof.
+                            // runs only in the privacy worker, including virtual inputs.
                             KeyboardFocusSnapshot focus =
                                 KeyboardFocusSnapshot.CaptureCheap();
                             if (ShouldPublishKeyDown(alreadyPressed))
                             {
-                                string display = focus.HasNativeInputIdentity
+                                string display = focus.CanInspectInput
                                     ? KeyboardInputFormatter.Format((int)data.VirtualKeyCode) : String.Empty;
-                                if (!KeyboardFocusSnapshot.IsSameNativeInput(_repeatFocus, focus))
+                                if (!KeyboardFocusSnapshot.IsSameInputTarget(_repeatFocus, focus))
                                     _repeatCount = 0;
-                                _repeatFocus = focus.HasNativeInputIdentity ? focus : null;
+                                _repeatFocus = focus.CanInspectInput ? focus : null;
                                 _repeatCount = NextRepeatCount(_lastVirtualKeyCode,
                                     data.VirtualKeyCode, _lastKeyTime, data.Time,
                                     _repeatCount);
@@ -115,7 +114,7 @@ namespace PennyPet
                                     Activity;
                                 if (handler != null)
                                     handler(this, new KeyboardInputEventArgs(
-                                        focus.HasNativeInputIdentity ? (int)data.VirtualKeyCode : 0, display,
+                                        focus.CanInspectInput ? (int)data.VirtualKeyCode : 0, display,
                                         _repeatCount, focus));
                             }
                         }

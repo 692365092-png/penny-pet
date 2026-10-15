@@ -21,15 +21,6 @@ namespace PennyPet.Tests
             Assert.IsTrue(
                 PetKeyboardPrivacyPolicy.ShouldDisableUnacknowledgedLegacyOptIn(
                     true, false));
-            Assert.IsTrue(
-                PetKeyboardPrivacyPolicy.ShouldSuppressCapturedInput(
-                    true, true));
-            Assert.IsTrue(
-                PetKeyboardPrivacyPolicy.ShouldSuppressCapturedInput(
-                    false, false));
-            Assert.IsFalse(
-                PetKeyboardPrivacyPolicy.ShouldSuppressCapturedInput(
-                    false, true));
             Assert.IsFalse(
                 PetKeyboardPrivacyPolicy.ShouldSuppressOwnApplicationInput(
                     false, false));
@@ -39,6 +30,17 @@ namespace PennyPet.Tests
             Assert.IsTrue(
                 PetKeyboardPrivacyPolicy.ShouldSuppressOwnApplicationInput(
                     true, false));
+        }
+
+        [TestMethod]
+        [DataRow("CredentialUIBroker", true)]
+        [DataRow("LOGONUI", true)]
+        [DataRow("consent", true)]
+        [DataRow("Photoshop", false)]
+        [DataRow("Notepad", false)]
+        public void CredentialWindowsStayHiddenWithoutAutomation(string process, bool expected)
+        {
+            Assert.AreEqual(expected, PetKeyboardPrivacyPolicy.IsCredentialProcess(process));
         }
 
         [TestMethod]
