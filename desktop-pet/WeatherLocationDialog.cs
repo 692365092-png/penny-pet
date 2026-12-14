@@ -37,7 +37,7 @@ namespace PennyPet
             hint.Location = new Point(20, 18);
 
             _query = new TextBox();
-            _query.ImeMode = ImeMode.On;
+            _query.ImeMode = ImeMode.NoControl;
             _query.Location = new Point(23, 48);
             _query.Size = new Size(274, 27);
 

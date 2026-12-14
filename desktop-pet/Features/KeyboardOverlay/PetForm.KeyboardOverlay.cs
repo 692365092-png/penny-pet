@@ -13,7 +13,9 @@ namespace PennyPet
 
         private void KeyboardActivity(object sender, KeyboardInputEventArgs e)
         {
-            if (IsDisposed || !IsHandleCreated || _exiting) return;
+            // Modal input can include a separate Windows IME candidate window.
+            if (IsDisposed || !IsHandleCreated || _exiting ||
+                _windowLayers.HasActiveModal) return;
             // Offer at the event boundary, before any Pet UI queue delay.
             _keyboardPrivacy.Offer(e);
             bool shouldQueue;
@@ -44,7 +46,7 @@ namespace PennyPet
                 _keyboardUiDispatchQueued = false;
             }
             if (keyboardEvent == null || _interaction.PointerDown || _exiting) return;
-            if (ShouldSuppressOwnApplicationInput(
+            if (ShouldSuppressKeyboardFeedback(
                 keyboardEvent.FocusSnapshot))
             {
                 _keyOverlay.HideImmediately();
@@ -64,29 +66,32 @@ namespace PennyPet
         private void PublishCheckedKeyboardInput(KeyboardInputEventArgs input)
         {
             if (IsDisposed || _interaction.PointerDown || _exiting || !_settings.ShowKeyOverlay ||
-                ShouldSuppressOwnApplicationInput(input.FocusSnapshot))
+                ShouldSuppressKeyboardFeedback(input.FocusSnapshot))
             {
                 _keyOverlay.HideImmediately();
                 return;
             }
             _keyOverlay.ShowKeyRepeatCount(this, input.DisplayText, input.RepeatCount, input.VirtualKeyCode);
-            _windowLayers.KeepTransientBelowModal(_keyOverlay);
         }
 
-        private bool ShouldSuppressOwnApplicationInput(
+        private bool ShouldSuppressKeyboardFeedback(
             KeyboardFocusSnapshot focusSnapshot)
         {
+            if (_windowLayers.HasActiveModal) return true;
             bool ownApplicationInput = focusSnapshot != null &&
                 focusSnapshot.ProcessId == OwnKeyboardProcessId;
             return PetKeyboardPrivacyPolicy.ShouldSuppressOwnApplicationInput(
-                ownApplicationInput, HasFocusedOwnNoteTextInput() ||
-                    _windowLayers.HasActiveModal);
+                ownApplicationInput, HasFocusedOwnNoteTextInput());
         }
 
         private void PetWindowLayerChanged(object sender, EventArgs e)
         {
-            _keyOverlay.UpdatePosition(this);
-            _windowLayers.KeepTransientBelowModal(_keyOverlay);
+            if (_windowLayers.HasActiveModal)
+            {
+                _keyboardPrivacy.Invalidate();
+                _keyOverlay.HideImmediately();
+            }
+            else _keyOverlay.UpdatePosition(this);
             if (_stickyWorkspace != null)
                 _stickyWorkspace.ApplyWindowLayer();
             _bubbleCoordinator.ApplyWindowLayer();
