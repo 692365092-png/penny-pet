@@ -328,14 +328,16 @@ namespace PennyPet
     internal sealed class StickyNotesImportPreview
     {
         internal StickyNotesImportPreview(StickyImportMergeResult merge,
-            List<StickyNoteData> importedNotes)
+            List<StickyNoteData> importedNotes, int skippedLineCount = 0)
         {
             Merge = merge;
             ImportedNotes = importedNotes ?? new List<StickyNoteData>();
+            SkippedLineCount = skippedLineCount;
         }
 
         internal StickyImportMergeResult Merge { get; private set; }
         internal List<StickyNoteData> ImportedNotes { get; private set; }
+        internal int SkippedLineCount { get; private set; }
     }
 
     internal sealed class StickyNotesManagerForm : Form
@@ -958,7 +960,8 @@ namespace PennyPet
             _mode = ManagerMode.ImportPreview;
             _sortColumn = -1;
             _sortAscending = true;
-            Text = "便利贴管理 — 导入预览";
+            Text = preview.SkippedLineCount == 0 ? "便利贴管理 — 导入预览"
+                : "便利贴管理 — 恢复预览（跳过 " + preview.SkippedLineCount + " 条损坏记录）";
             UpdateModeControls();
             RefreshList();
         }

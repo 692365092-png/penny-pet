@@ -21,6 +21,7 @@ namespace PennyPet
         public bool KeyboardPrivacyNoticeAccepted;
         public int KeyOverlayScalePercent = 100;
         public bool SilentMode;
+        public string StickyBackupDirectory = String.Empty;
         public bool DailyContentEnabled = true;
         public bool SolarTermEnabled = true;
         public bool AlmanacEnabled = true;
@@ -82,6 +83,7 @@ namespace PennyPet
                 source.KeyboardPrivacyNoticeAccepted;
             KeyOverlayScalePercent = source.KeyOverlayScalePercent;
             SilentMode = source.SilentMode;
+            StickyBackupDirectory = source.StickyBackupDirectory ?? String.Empty;
             DailyContentEnabled = source.DailyContentEnabled;
             SolarTermEnabled = source.SolarTermEnabled;
             AlmanacEnabled = source.AlmanacEnabled;

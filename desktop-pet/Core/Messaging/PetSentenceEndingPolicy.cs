@@ -71,7 +71,7 @@ namespace PennyPet
         private static readonly string[] Weather =
             { "。", "喔～", "哦～", "呢～" };
         private static readonly string[] Almanac =
-            { "。", "喔～", "呢～", "啦～" };
+            { "。", "喔～", "。", "啦～" };
         private static readonly string[] Curated =
             { "。", "呢～", "啦～", "喔～", "呀～" };
         private static readonly string[] Zodiac =
@@ -122,8 +122,12 @@ namespace PennyPet
             if (context.Intent == PetSentenceIntent.Question)
                 return Question;
             if (context.Intent == PetSentenceIntent.Serious)
+            {
+                if (context.ContentKind == PetSentenceContentKind.Almanac)
+                    return Period;
                 return context.ContentKind == PetSentenceContentKind.Weather
                     ? SeriousWeather : Serious;
+            }
             if (context.Intent == PetSentenceIntent.Cheerful)
                 return context.Role == PetSentenceRole.Opening
                     ? CheerfulOpening : CheerfulClosing;

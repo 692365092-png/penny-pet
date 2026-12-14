@@ -309,8 +309,8 @@ namespace PennyPet
                 _host.RefreshMenu();
                 _host.Workspace.RefreshNoteTabs();
                 if (_host.Notes.RecoveredFromLoadFailure)
-                    _host.ShowBubble("检测到旧便利贴数据异常，原文件已经保留备份，" +
-                        "新建功能已自动恢复。");
+                    _host.ShowBubble("已保留读取异常的便利贴数据。" +
+                        "可在「便利贴管理 → 导入」中预览并恢复备份。");
             }
             catch (Exception error)
             {

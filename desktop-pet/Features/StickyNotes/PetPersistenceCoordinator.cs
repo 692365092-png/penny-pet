@@ -276,23 +276,20 @@ namespace PennyPet
         internal async Task<StickyNotesImportPreview> PrepareStickyNotesImport()
         {
             if (_host.IsExiting || _host.Window.IsDisposed || _host.Window.Disposing) return null;
-            using (OpenFileDialog dialog = new OpenFileDialog())
+            using (OpenFileDialog dialog = CreateStickyBackupDialog("导入并合并便利贴"))
             {
-                dialog.Title = "导入并合并便利贴";
-                dialog.Filter = "Penny 便利贴备份 (*.pennysticky;*.dat)|" +
-                    "*.pennysticky;*.dat|所有文件 (*.*)|*.*";
-                dialog.InitialDirectory = Environment.GetFolderPath(
-                    Environment.SpecialFolder.DesktopDirectory);
                 if (dialog.ShowDialog(_host.Window) != DialogResult.OK) return null;
 
                 StickyImportValidationResult validation =
-                    await Task.Run(() => StickyBackupFileReader.Read(dialog.FileName));
+                    await Task.Run(() => StickyBackupFileReader.Read(dialog.FileName,
+                        recoverReadableNotes: true));
                 if (_host.IsExiting || _host.Window.IsDisposed || _host.Window.Disposing) return null;
                 if (validation == null || !validation.Succeeded)
                 {
-                    ShowStickyImportFailure("这个备份无法读取。\n当前便利贴没有被修改。");
+                    ShowStickyImportFailure(BackupReadError(validation));
                     return null;
                 }
+                RememberStickyBackupDirectory(dialog.FileName);
                 if (validation.Notes.Count == 0)
                 {
                     _host.ShowBubble("备份中没有可导入的便利贴，当前内容没有修改。");
@@ -318,7 +315,8 @@ namespace PennyPet
                     _host.ShowBubble("备份中没有可导入的便利贴，当前内容没有修改。");
                     return null;
                 }
-                return new StickyNotesImportPreview(merge, validation.Notes);
+                return new StickyNotesImportPreview(merge, validation.Notes,
+                    validation.SkippedLineCount);
             }
         }
 
@@ -392,13 +390,8 @@ namespace PennyPet
         internal async void RestoreStickyNotesBackup()
         {
             if (_host.IsExiting || _persistenceOperation || _host.Window.IsDisposed || _host.Window.Disposing) return;
-            using (OpenFileDialog dialog = new OpenFileDialog())
+            using (OpenFileDialog dialog = CreateStickyBackupDialog("从备份完整恢复便利贴"))
             {
-                dialog.Title = "从备份完整恢复便利贴";
-                dialog.Filter = "Penny 便利贴备份 (*.pennysticky;*.dat)|" +
-                    "*.pennysticky;*.dat|所有文件 (*.*)|*.*";
-                dialog.InitialDirectory = Environment.GetFolderPath(
-                    Environment.SpecialFolder.DesktopDirectory);
                 if (dialog.ShowDialog(_host.Window) != DialogResult.OK) return;
 
                 StickyImportValidationResult validation =
@@ -406,9 +399,11 @@ namespace PennyPet
                 if (_host.IsExiting || _persistenceOperation || _host.Window.IsDisposed || _host.Window.Disposing) return;
                 if (validation == null || !validation.Succeeded)
                 {
-                    ShowStickyImportFailure("这个备份无法读取。\n当前便利贴没有被修改。");
+                    ShowStickyImportFailure(BackupReadError(validation) +
+                        "\n可以在便利贴管理中使用「导入」尝试恢复可读内容。");
                     return;
                 }
+                RememberStickyBackupDirectory(dialog.FileName);
                 string warning = validation.Notes.Count == 0
                     ? "这个备份为空，完整恢复会清空当前全部便利贴。"
                     : "完整恢复会替换当前全部便利贴，并先保留一份当前内容。";
@@ -418,6 +413,44 @@ namespace PennyPet
 
                 await BeginFullStickyRestore(validation.Notes);
             }
+        }
+
+        private OpenFileDialog CreateStickyBackupDialog(string title)
+        {
+            string directory = _host.Settings.StickyBackupDirectory;
+            if (!Directory.Exists(directory))
+            {
+                string recoveryPath = _host.Notes.RecoveryBackupPath;
+                directory = File.Exists(recoveryPath)
+                    ? Path.GetDirectoryName(recoveryPath)
+                    : WindowsDataPaths.PennyPetDirectory;
+            }
+            return new OpenFileDialog
+            {
+                Title = title,
+                Filter = "Penny 便利贴备份 (*.pennysticky;*.dat;*.bak;*.zip)|" +
+                    "*.pennysticky;*.dat;*.bak;*.zip|所有文件 (*.*)|*.*",
+                InitialDirectory = Directory.Exists(directory)
+                    ? directory
+                    : Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory)
+            };
+        }
+
+        private void RememberStickyBackupDirectory(string filePath)
+        {
+            string directory = Path.GetDirectoryName(filePath);
+            if (String.Equals(directory, _host.Settings.StickyBackupDirectory,
+                StringComparison.OrdinalIgnoreCase)) return;
+            _host.Settings.StickyBackupDirectory = directory;
+            _host.Settings.SaveIfChangedAsync();
+        }
+
+        private static string BackupReadError(StickyImportValidationResult result)
+        {
+            string message = result == null || String.IsNullOrEmpty(result.ErrorMessage)
+                ? "这个备份无法读取。"
+                : result.ErrorMessage;
+            return message + "\n当前便利贴没有被修改。";
         }
 
         private async Task BeginFullStickyRestore(List<StickyNoteData> restoredSnapshot)

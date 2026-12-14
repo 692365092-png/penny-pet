@@ -101,6 +101,11 @@ namespace PennyPet
                     settings.SilentMode = value == "1";
                     recognized = true;
                 }
+                else if (key == "StickyBackupDirectoryBase64")
+                {
+                    settings.StickyBackupDirectory = DecodeText(value);
+                    recognized = true;
+                }
                 else if (key == "DailyContentEnabled")
                 {
                     settings.DailyContentEnabled = value != "0";
@@ -299,6 +304,9 @@ namespace PennyPet
             lines.Add("KeyboardPrivacyNoticeAccepted=" +
                 (settings.KeyboardPrivacyNoticeAccepted ? "1" : "0"));
             lines.Add("SilentMode=" + (settings.SilentMode ? "1" : "0"));
+            if (!String.IsNullOrEmpty(settings.StickyBackupDirectory))
+                lines.Add("StickyBackupDirectoryBase64=" +
+                    EncodeText(settings.StickyBackupDirectory));
             lines.Add("DailyContentEnabled=" +
                 (settings.DailyContentEnabled ? "1" : "0"));
             lines.Add("SolarTermEnabled=" +

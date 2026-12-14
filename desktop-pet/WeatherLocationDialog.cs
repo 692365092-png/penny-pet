@@ -37,6 +37,7 @@ namespace PennyPet
             hint.Location = new Point(20, 18);
 
             _query = new TextBox();
+            _query.ImeMode = ImeMode.On;
             _query.Location = new Point(23, 48);
             _query.Size = new Size(274, 27);
 
@@ -90,6 +91,7 @@ namespace PennyPet
             Controls.Add(_status);
             Controls.Add(_ok);
             Controls.Add(cancel);
+            ActiveControl = _query;
             CancelButton = cancel;
             FormClosing += delegate
             {

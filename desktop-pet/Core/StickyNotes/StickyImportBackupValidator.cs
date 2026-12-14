@@ -9,28 +9,30 @@ namespace PennyPet
     internal sealed class StickyImportValidationResult
     {
         private StickyImportValidationResult(bool succeeded,
-            List<StickyNoteData> notes, string errorMessage)
+            List<StickyNoteData> notes, string errorMessage, int skippedLineCount)
         {
             Succeeded = succeeded;
             Notes = notes ?? new List<StickyNoteData>();
             ErrorMessage = errorMessage ?? String.Empty;
+            SkippedLineCount = skippedLineCount;
         }
 
         internal bool Succeeded { get; private set; }
         internal List<StickyNoteData> Notes { get; private set; }
         internal string ErrorMessage { get; private set; }
+        internal int SkippedLineCount { get; private set; }
 
         internal static StickyImportValidationResult Success(
-            List<StickyNoteData> notes)
+            List<StickyNoteData> notes, int skippedLineCount = 0)
         {
             return new StickyImportValidationResult(true, notes,
-                String.Empty);
+                String.Empty, skippedLineCount);
         }
 
         internal static StickyImportValidationResult Failure(string message)
         {
             return new StickyImportValidationResult(false,
-                new List<StickyNoteData>(), message);
+                new List<StickyNoteData>(), message, 0);
         }
     }
 
@@ -40,39 +42,63 @@ namespace PennyPet
     internal static class StickyImportBackupValidator
     {
         internal static StickyImportValidationResult Validate(
-            IEnumerable<string> lines)
+            IEnumerable<string> lines, bool recoverReadableNotes = false)
         {
             List<StickyNoteData> notes = new List<StickyNoteData>();
             HashSet<string> ids = new HashSet<string>(
                 StringComparer.OrdinalIgnoreCase);
             var legacyParents = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            int skipped = 0;
             try
             {
                 if (lines == null) return StickyImportValidationResult.Success(notes);
                 foreach (string line in lines)
                 {
                     if (String.IsNullOrWhiteSpace(line)) continue;
-                    if (notes.Count >= StickyNoteLimits.MaximumNotes)
-                        throw new InvalidDataException("Too many sticky notes.");
-                    ValidateRawLine(line);
-                    string parent;
-                    StickyNoteData note = StickyNoteCodec.ParseLine(line, out parent);
-                    if (note == null || String.IsNullOrWhiteSpace(note.Id))
-                        throw new InvalidDataException(
-                            "Sticky-note data is missing a NoteId.");
-                    if (!ids.Add(note.Id))
-                        throw new InvalidDataException(
-                            "Backup contains duplicate NoteIds.");
-                    notes.Add(note);
-                    legacyParents.Add(note.Id, parent);
+                    if (recoverReadableNotes && IsFutureVersion(line))
+                        return StickyImportValidationResult.Failure(
+                            "这份备份由更新版本的 Penny 创建，请更新 Penny 后再导入。");
+                    try
+                    {
+                        if (notes.Count >= StickyNoteLimits.MaximumNotes)
+                            throw new InvalidDataException("Too many sticky notes.");
+                        ValidateRawLine(line);
+                        string parent;
+                        StickyNoteData note = StickyNoteCodec.ParseLine(line, out parent);
+                        if (note == null || String.IsNullOrWhiteSpace(note.Id))
+                            throw new InvalidDataException(
+                                "Sticky-note data is missing a NoteId.");
+                        if (!ids.Add(note.Id))
+                            throw new InvalidDataException(
+                                "Backup contains duplicate NoteIds.");
+                        notes.Add(note);
+                        legacyParents.Add(note.Id, parent);
+                    }
+                    catch (InvalidDataException) when (recoverReadableNotes)
+                    {
+                        skipped++;
+                    }
                 }
+                if (skipped > 0 && notes.Count == 0)
+                    return StickyImportValidationResult.Failure(
+                        "备份中没有可以恢复的便利贴。");
                 StickyDockFileRelations.Normalize(notes, legacyParents);
-                return StickyImportValidationResult.Success(notes);
+                return StickyImportValidationResult.Success(notes, skipped);
             }
             catch (Exception error)
             {
                 return StickyImportValidationResult.Failure(error.Message);
             }
+        }
+
+        private static bool IsFutureVersion(string line)
+        {
+            int separator = line.IndexOf('|');
+            string token = separator < 0 ? line : line.Substring(0, separator);
+            int version;
+            return Int32.TryParse(token, NumberStyles.Integer,
+                CultureInfo.InvariantCulture, out version) &&
+                version > StickyNoteCodec.CurrentVersion;
         }
 
         internal static void ValidateRawLine(string line)
