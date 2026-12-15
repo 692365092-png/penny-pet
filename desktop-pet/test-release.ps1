@@ -96,7 +96,9 @@ try {
         "PennyPet.Art.Manifest", "PennyPet.Art.ReleasePack",
         "PennyPet.Art.StartupCache",
         "PennyPet.ContactAuthor.Image", "PennyPet.TabIcons.Reference",
-        "PennyPet.Dependencies.astronomy.dll", "PennyPet.Dependencies.lunar.dll"
+        "PennyPet.Dependencies.astronomy.dll", "PennyPet.Dependencies.lunar.dll",
+        "PennyPet.Dependencies.ToolGood.Words.Pinyin.dll",
+        "PennyPet.Dependencies.ToolGood.Words.Pinyin.LICENSE"
     )
     foreach ($name in $required) {
         $stream = $assembly.GetManifestResourceStream($name)

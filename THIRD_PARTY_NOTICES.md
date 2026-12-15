@@ -41,6 +41,13 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
+## ToolGood.Words.Pinyin
+
+- Package: [ToolGood.Words.Pinyin 3.0.3.1](https://www.nuget.org/packages/ToolGood.Words.Pinyin/3.0.3.1)
+- Copyright: Copyright (c) 2020 ToolGood
+- License: [MIT](https://github.com/toolgood/ToolGood.Words.Pinyin/blob/master/LICENSE)
+- The Windows executable includes the MIT license text provided by the package.
+
 ## lunar-csharp
 
 - Package: `lunar-csharp`

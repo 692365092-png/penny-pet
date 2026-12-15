@@ -41,6 +41,7 @@ namespace PennyPet
         {
             private readonly string _forecastJson;
             private readonly bool _failForecast;
+            private readonly Func<Uri, string> _geocodingJson;
             private TaskCompletionSource<HttpResponseMessage> _heldForecast;
 
             internal void HoldNextForecast()
@@ -56,10 +57,11 @@ namespace PennyPet
             }
 
             internal WeatherFixtureHandler(string forecastJson,
-                bool failForecast)
+                bool failForecast, Func<Uri, string> geocodingJson = null)
             {
                 _forecastJson = forecastJson;
                 _failForecast = failForecast;
+                _geocodingJson = geocodingJson;
             }
 
             internal int RequestCount;
@@ -75,6 +77,9 @@ namespace PennyPet
                     StringComparison.OrdinalIgnoreCase))
                 {
                     Interlocked.Increment(ref GeocodingCount);
+                    if (_geocodingJson != null)
+                        return Task.FromResult(JsonResponse(
+                            _geocodingJson(request.RequestUri)));
                     return Task.FromResult(JsonResponse(
                         "{\"results\":[{\"name\":\"武汉\"," +
                         "\"admin1\":\"湖北\",\"country\":\"中国\"," +
@@ -159,13 +164,14 @@ namespace PennyPet
                     locations[0].DisplayName == "武汉 · 湖北 · 中国" &&
                     locations[0].Timezone == "Asia/Shanghai" &&
                     OpenMeteoGeocodingClient.BuildUri("武汉").Query.Contains(
-                        "count=5") &&
+                        "name=wuhan&count=20") &&
                     OpenMeteoGeocodingClient.BuildUri("武汉").Query.Contains(
                         "language=zh") &&
                     OpenMeteoGeocodingClient.BuildUri("武汉").Query.Contains(
                         "format=json") &&
                     OpenMeteoGeocodingClient.BuildUri("武汉").Query.IndexOf(
-                        "apikey", StringComparison.OrdinalIgnoreCase) < 0;
+                        "apikey", StringComparison.OrdinalIgnoreCase) < 0 &&
+                    CheckPinyinCitySearch();
                 Task<WeatherForecastWindow> first, concurrent;
                 handler.HoldNextForecast();
                 try
@@ -460,6 +466,56 @@ namespace PennyPet
                 }
             }).GetAwaiter().GetResult();
             return result;
+        }
+
+        private static bool CheckPinyinCitySearch()
+        {
+            const string yichun =
+                "{\"results\":[" +
+                "{\"name\":\"伊春\",\"admin1\":\"黑龙江\",\"admin2\":\"伊春市\"," +
+                "\"country\":\"中国\",\"latitude\":47.72,\"longitude\":128.88," +
+                "\"feature_code\":\"PPL\",\"timezone\":\"Asia/Shanghai\"}," +
+                "{\"name\":\"Yichun\",\"admin1\":\"江西\",\"admin2\":\"宜春市\"," +
+                "\"country\":\"中国\",\"latitude\":27.83,\"longitude\":114.4," +
+                "\"feature_code\":\"PPLA2\",\"timezone\":\"Asia/Shanghai\"}]}";
+            const string taizhou =
+                "{\"results\":[" +
+                "{\"name\":\"台州\",\"admin1\":\"浙江\",\"country\":\"中国\"," +
+                "\"latitude\":28.66,\"longitude\":121.43,\"timezone\":\"Asia/Shanghai\"}," +
+                "{\"name\":\"泰州市\",\"admin1\":\"江苏\",\"country\":\"中国\"," +
+                "\"latitude\":32.49,\"longitude\":119.91,\"timezone\":\"Asia/Shanghai\"}]}";
+            var requests = new List<string>();
+            using (var handler = new WeatherFixtureHandler(null, false, uri =>
+            {
+                requests.Add(uri.Query);
+                return uri.Query.StartsWith("?name=yichun&",
+                    StringComparison.Ordinal) ? yichun : taizhou;
+            }))
+            using (var http = new HttpClient(handler))
+            {
+                var service = new OpenMeteoGeocodingClient(http);
+                var jiangxi = service.SearchAsync("宜春").GetAwaiter().GetResult();
+                var heilongjiang = service.SearchAsync("伊春").GetAwaiter().GetResult();
+                var jiangsu = service.SearchAsync("泰州").GetAwaiter().GetResult();
+                var zhejiang = service.SearchAsync("台州").GetAwaiter().GetResult();
+                return requests.Count == 4 && requests[0] == requests[1] &&
+                    requests[2] == requests[3] &&
+                    requests[0].StartsWith("?name=yichun&count=20&", StringComparison.Ordinal) &&
+                    requests[2].StartsWith("?name=taizhou&count=20&", StringComparison.Ordinal) &&
+                    jiangxi.Count == 2 && jiangxi[0].DisplayName == "宜春市 · 江西 · 中国" &&
+                    jiangxi[1].Admin1 == "黑龙江" &&
+                    heilongjiang.Count == 2 && heilongjiang[0].Admin1 == "黑龙江" &&
+                    jiangsu.Count == 2 && jiangsu[0].DisplayName == "泰州市 · 江苏 · 中国" &&
+                    zhejiang.Count == 2 && zhejiang[0].DisplayName == "台州 · 浙江 · 中国" &&
+                    OpenMeteoGeocodingClient.BuildUri("厦门市").Query.StartsWith(
+                        "?name=xiamen&", StringComparison.Ordinal) &&
+                    OpenMeteoGeocodingClient.BuildUri("重庆").Query.StartsWith(
+                        "?name=chongqing&", StringComparison.Ordinal) &&
+                    Uri.UnescapeDataString(OpenMeteoGeocodingClient.BuildUri("六安").Query)
+                        .StartsWith("?name=lu'an&", StringComparison.Ordinal) &&
+                    OpenMeteoGeocodingClient.BuildUri("London").Query.StartsWith(
+                        "?name=London&count=5&", StringComparison.Ordinal);
+            }
         }
 
         private static string ReadWeatherFixture(string fileName)

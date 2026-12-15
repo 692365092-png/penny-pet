@@ -138,7 +138,7 @@ dotnet test ".\desktop-pet\PennyPet.Tests.csproj" --configuration Release
 
 ## 隐私
 
-当前 Penny pet 不包含广告、账户系统或遥测，不会上传便利贴、提醒或键盘内容。可选天气只把用户手动选择城市的坐标和时区直接发送给 Open-Meteo；详情见 [PRIVACY.md](PRIVACY.md)。
+当前 Penny pet 不包含广告、账户系统或遥测，不会上传便利贴、提醒或键盘内容。可选天气功能使用 Open-Meteo 搜索城市并按选中城市的坐标和时区查询预报。中文地名在本机转换成拼音后发送。详情见 [PRIVACY.md](PRIVACY.md)。
 
 天气数据由 [Open-Meteo.com](https://open-meteo.com/) 提供，采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)；Penny 会把原始逐小时预报加工为简短生活提示。完整第三方声明见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)。
 

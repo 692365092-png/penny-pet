@@ -12,6 +12,9 @@ namespace PennyPet
         private const string LunarAssemblyName = "lunar";
         private const string LunarResourceName =
             "PennyPet.Dependencies.lunar.dll";
+        private const string PinyinAssemblyName = "ToolGood.Words.Pinyin";
+        private const string PinyinResourceName =
+            "PennyPet.Dependencies.ToolGood.Words.Pinyin.dll";
 
         internal static void Register()
         {
@@ -28,6 +31,9 @@ namespace PennyPet
             else if (String.Equals(requested, LunarAssemblyName,
                 StringComparison.OrdinalIgnoreCase))
                 resourceName = LunarResourceName;
+            else if (String.Equals(requested, PinyinAssemblyName,
+                StringComparison.OrdinalIgnoreCase))
+                resourceName = PinyinResourceName;
             else
                 return null;
             Assembly owner = typeof(EmbeddedAssemblyResolver).Assembly;

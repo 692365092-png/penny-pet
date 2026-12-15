@@ -46,12 +46,19 @@
       GeneratePathProperty="true" />
     <PackageReference Include="lunar-csharp" Version="1.6.8"
       GeneratePathProperty="true" />
+    <PackageReference Include="ToolGood.Words.Pinyin" Version="3.0.3.1"
+      GeneratePathProperty="true" />
     <EmbeddedResource
       Include="$(PkgCosineKitty_AstronomyEngine)\lib\netstandard2.0\astronomy.dll"
       LogicalName="PennyPet.Dependencies.astronomy.dll" />
     <EmbeddedResource
       Include="$(Pkglunar-csharp)\lib\netstandard2.0\lunar.dll"
       LogicalName="PennyPet.Dependencies.lunar.dll" />
+    <EmbeddedResource
+      Include="$(PkgToolGood_Words_Pinyin)\lib\net40\ToolGood.Words.Pinyin.dll"
+      LogicalName="PennyPet.Dependencies.ToolGood.Words.Pinyin.dll" />
+    <EmbeddedResource Include="$(PkgToolGood_Words_Pinyin)\LICENSE"
+      LogicalName="PennyPet.Dependencies.ToolGood.Words.Pinyin.LICENSE" />
   </ItemGroup>
 
   <ItemGroup>

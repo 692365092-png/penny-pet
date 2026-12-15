@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Net.Http;
 using System.Reflection;
 using System.Threading;
@@ -12,6 +13,8 @@ namespace PennyPet
     {
         internal const string Endpoint =
             "https://geocoding-api.open-meteo.com/v1/search";
+        private const int DisplayResultCount = 5;
+        private const int PinyinCandidateCount = 20;
         private readonly HttpClient _httpClient;
 
         internal OpenMeteoGeocodingClient(HttpClient httpClient)
@@ -38,12 +41,14 @@ namespace PennyPet
                 response.EnsureSuccessStatusCode();
                 string json = await response.Content.ReadAsStringAsync()
                     .ConfigureAwait(false);
-                return ParseResults(json);
+                string city = WeatherCityPinyin.CityName(query);
+                return ParseResults(json,
+                    WeatherCityPinyin.ContainsHan(city) ? city : null);
             }
         }
 
         private static IReadOnlyList<WeatherLocation> ParseResults(
-            string json)
+            string json, string chineseCity)
         {
             GeocodingResponse response = new JavaScriptSerializer()
                 .Deserialize<GeocodingResponse>(json);
@@ -52,12 +57,38 @@ namespace PennyPet
             foreach (GeocodingResult item in response.results)
             {
                 WeatherLocation location;
-                if (item != null && WeatherLocation.TryCreate(item.name,
+                if (item != null && WeatherLocation.TryCreate(
+                    chineseCity == null ? item.name : LocalizedCityName(item),
                     item.admin1, item.country, item.latitude, item.longitude,
                     item.timezone, out location))
                     results.Add(location);
             }
-            return results;
+            if (chineseCity == null) return results;
+
+            string requestedName = WeatherCityPinyin.WithoutCitySuffix(chineseCity);
+            string requestedPinyin = WeatherCityPinyin.PinyinKey(requestedName);
+            return results.OrderBy(location =>
+                WeatherCityPinyin.WithoutCitySuffix(location.Name) == requestedName
+                    ? 0 : WeatherCityPinyin.PinyinKey(location.Name) == requestedPinyin
+                        ? 1 : 2)
+                .Take(DisplayResultCount).ToList();
+        }
+
+        private static string LocalizedCityName(GeocodingResult item)
+        {
+            // Some city centers, such as Yichun in Jiangxi, only have a
+            // Chinese label in the administrative area returned by Open-Meteo.
+            if (String.IsNullOrWhiteSpace(item.name) ||
+                WeatherCityPinyin.ContainsHan(item.name) ||
+                !WeatherCityPinyin.ContainsHan(item.admin2) ||
+                (item.feature_code != "PPLA" && item.feature_code != "PPLA2" &&
+                 item.feature_code != "PPLA3"))
+                return item.name;
+
+            string romanizedName = WeatherCityPinyin.PinyinKey(item.name);
+            return romanizedName.Length > 0 &&
+                romanizedName == WeatherCityPinyin.PinyinKey(item.admin2)
+                ? item.admin2 : item.name;
         }
 
         internal static Uri BuildUri(string query)
@@ -66,9 +97,11 @@ namespace PennyPet
             if (normalized.Length < 2)
                 throw new ArgumentException("City query is too short.",
                     nameof(query));
+            int count = WeatherCityPinyin.ContainsHan(WeatherCityPinyin.CityName(normalized))
+                ? PinyinCandidateCount : DisplayResultCount;
             return new Uri(Endpoint + "?name=" +
-                Uri.EscapeDataString(normalized) +
-                "&count=5&language=zh&format=json");
+                Uri.EscapeDataString(WeatherCityPinyin.ToSearchQuery(normalized)) +
+                "&count=" + count + "&language=zh&format=json");
         }
 
         // JavaScriptSerializer binds these property names to the wire JSON.
@@ -83,6 +116,8 @@ namespace PennyPet
         {
             public string name { get; set; }
             public string admin1 { get; set; }
+            public string admin2 { get; set; }
+            public string feature_code { get; set; }
             public string country { get; set; }
             public double latitude { get; set; }
             public double longitude { get; set; }
