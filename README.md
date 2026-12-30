@@ -5,13 +5,13 @@ Penny pet 是一款 Windows 桌面宠物，包含透明角色动画、普通便�
 
 ## 下载 Penny pet
 
-### [点击直接下载 Windows 版 1.1.0 · 按键修复版](https://github.com/692365092-png/penny-pet/releases/download/release-1.1.0-20261015/Penny-pet-Windows.exe)
+### [点击直接下载最新 Windows 版](https://github.com/692365092-png/penny-pet/releases/latest/download/Penny-pet-Windows.exe)
 
 适用于 Windows 10 和 Windows 11。下载完成后双击运行即可，无需安装。
 
 请只从本仓库的 Release 页面下载，以免拿到被他人修改的版本。
 
-本次版本说明与校验文件见 [1.1.0 按键修复版发布页面](https://github.com/692365092-png/penny-pet/releases/tag/release-1.1.0-20261015)；历史版本见 [Releases](https://github.com/692365092-png/penny-pet/releases)。
+可在[最新发布页](https://github.com/692365092-png/penny-pet/releases/latest)查看更新说明和校验文件，也可以浏览[历史版本](https://github.com/692365092-png/penny-pet/releases)。
 
 ### 如果 Windows 阻止运行
 
